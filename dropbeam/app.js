@@ -1,7 +1,9 @@
 // ===== CONFIGURATION =====
 const CONFIG = {
-  CHUNK_SIZE: 64 * 1024, // 64 KB per chunk (safe for WebRTC)
-  PEER_PREFIX: "dropbea-app-",
+  CHUNK_SIZE: 256 * 1024, // 256 KB per chunk
+  HIGH_WATER_MARK: 4 * 1024 * 1024, // 4 MB buffer ceiling
+  LOW_WATER_MARK: 1 * 1024 * 1024, // resume at 1 MB
+  PEER_PREFIX: "qanfo-app-",
 };
 
 // ===== DOM ELEMENTS =====
@@ -146,7 +148,8 @@ function syncSendFileBox() {
 
   const first = selectedFiles[0];
   sendFileIcon.innerHTML = "";
-  sendFileIcon.appendChild(buildFileIconElement(first).firstChild.cloneNode(true));
+  const iconContent = buildFileIconElement(first).firstChild;
+  if (iconContent) sendFileIcon.appendChild(iconContent.cloneNode(true));
   sendFileName.textContent = getShortFileLabel(first.name);
   sendFileName.title = selectedFiles.map((f) => getFileNameWithoutExtension(f.name)).join(", ");
 
@@ -351,25 +354,38 @@ function initSenderPeer() {
   });
 }
 
-function streamFilesQueue(conn, queue) {
+function getRawChannel(conn) {
+  const dc = conn && conn._dc;
+  if (dc && typeof dc.send === "function") {
+    dc.binaryType = "arraybuffer";
+    dc.bufferedAmountLowThreshold = CONFIG.LOW_WATER_MARK;
+    return dc;
+  }
+  return null;
+}
+
+function waitForDrain(dc) {
+  return new Promise((resolve) => {
+    if (dc.bufferedAmount <= CONFIG.LOW_WATER_MARK) return resolve();
+    const onLow = () => {
+      dc.removeEventListener("bufferedamountlow", onLow);
+      resolve();
+    };
+    dc.addEventListener("bufferedamountlow", onLow);
+  });
+}
+
+async function streamFilesQueue(conn, queue) {
+  const dc = getRawChannel(conn);
   const totalBytesAll = queue.reduce((sum, f) => sum + f.size, 0);
   let sentBeforeCurrent = 0;
-  let index = 0;
   const startTime = Date.now();
 
   sendProgressWrap.classList.remove("hidden");
-  sendProgressText.textContent = `Sending 1/${queue.length}...`;
 
-  function sendNextFile() {
-    if (index >= queue.length) {
-      conn.send({ type: "batch-done" });
-      sendProgressFill.classList.add("done");
-      sendProgressText.textContent = "Sent!";
-      return;
-    }
-
-    const file = queue[index];
-    sendProgressText.textContent = `Sending ${index + 1}/${queue.length}...`;
+  for (let i = 0; i < queue.length; i++) {
+    const file = queue[i];
+    sendProgressText.textContent = `Sending ${i + 1}/${queue.length}...`;
 
     conn.send({
       type: "meta",
@@ -379,15 +395,21 @@ function streamFilesQueue(conn, queue) {
     });
 
     let offset = 0;
-    const reader = new FileReader();
+    while (offset < file.size) {
+      if (dc && dc.bufferedAmount >= CONFIG.HIGH_WATER_MARK) {
+        await waitForDrain(dc);
+      }
 
-    reader.onload = (e) => {
-      conn.send({
-        type: "chunk",
-        data: e.target.result,
-      });
+      const slice = file.slice(offset, offset + CONFIG.CHUNK_SIZE);
+      const buffer = await slice.arrayBuffer();
 
-      offset += e.target.result.byteLength;
+      if (dc && dc.readyState === "open") {
+        dc.send(buffer);
+      } else {
+        conn.send({ type: "chunk", data: buffer });
+      }
+
+      offset += buffer.byteLength;
       updateProgress(
         sentBeforeCurrent + offset,
         totalBytesAll,
@@ -398,26 +420,18 @@ function streamFilesQueue(conn, queue) {
         sendProgressText,
         "Sent!"
       );
-
-      if (offset < file.size) {
-        readNextChunk();
-      } else {
-        conn.send({ type: "done" });
-        sentBeforeCurrent += file.size;
-        index += 1;
-        sendNextFile();
-      }
-    };
-
-    function readNextChunk() {
-      const slice = file.slice(offset, offset + CONFIG.CHUNK_SIZE);
-      reader.readAsArrayBuffer(slice);
     }
 
-    readNextChunk();
+    if (dc && dc.bufferedAmount > 0) {
+      await waitForDrain(dc);
+    }
+    conn.send({ type: "done" });
+    sentBeforeCurrent += file.size;
   }
 
-  sendNextFile();
+  conn.send({ type: "batch-done" });
+  sendProgressFill.classList.add("done");
+  sendProgressText.textContent = "Sent!";
 }
 
 // ===== RECEIVE FLOW =====
@@ -446,9 +460,51 @@ function connectToSender(code) {
 
     conn.on("open", () => {
       connectBtn.textContent = "Connected";
+      const dc = getRawChannel(conn);
+      if (dc) {
+        dc.addEventListener("message", (event) => {
+          if (typeof event.data === "string") return;
+          const data = event.data instanceof ArrayBuffer
+            ? event.data
+            : event.data.arrayBuffer
+              ? null
+              : event.data;
+          if (!data || !incomingMeta) return;
+          chunks.push(data);
+          receivedBytes += data.byteLength || 0;
+          updateProgress(
+            receivedBytes,
+            incomingMeta.size,
+            startTime,
+            recvProgressFill,
+            recvBytes,
+            recvSpeed,
+            recvProgressText,
+            "Downloaded!"
+          );
+        });
+      }
     });
 
     conn.on("data", (msg) => {
+      if (msg instanceof ArrayBuffer || ArrayBuffer.isView(msg)) {
+        if (!incomingMeta) return;
+        const buf = msg instanceof ArrayBuffer ? msg : msg.buffer;
+        chunks.push(buf);
+        receivedBytes += buf.byteLength;
+        updateProgress(
+          receivedBytes,
+          incomingMeta.size,
+          startTime,
+          recvProgressFill,
+          recvBytes,
+          recvSpeed,
+          recvProgressText,
+          "Downloaded!"
+        );
+        return;
+      }
+
       if (msg.type === "meta") {
         incomingMeta = msg;
         chunks = [];
