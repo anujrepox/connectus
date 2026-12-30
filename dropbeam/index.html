@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DropBeam — Instant P2P File Transfer</title>
+  <link rel="stylesheet" href="style.css" />
+  <!-- PeerJS for WebRTC P2P connections -->
+  <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+  <!-- QRCode.js for generating pairing QR codes -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <!-- Top Toolbar -->
+  <nav class="toolbar">
+    <div class="logo-pill">
+      <span class="logo-dot"></span>
+      <h1>DropBeam</h1>
+    </div>
+  </nav>
+
+  <div class="app-container">
+    <!-- Navigation Tabs -->
+    <div class="tabs">
+      <button class="tab-btn active" data-tab="send">Send File</button>
+      <button class="tab-btn" data-tab="receive">Receive File</button>
+    </div>
+
+    <!-- SEND PANEL -->
+    <main id="send-panel" class="panel active">
+      <div id="drop-zone" class="drop-zone">
+        <input type="file" id="file-input" multiple hidden />
+        <div class="drop-icon">↑</div>
+        <p class="drop-title">Drop files here or <span class="browse-link">browse</span></p>
+      </div>
+
+      <!-- Shown after files are selected -->
+      <div id="send-ready" class="card hidden">
+        <div
+          id="send-file-box"
+          class="file-info"
+          role="button"
+          tabindex="0"
+          aria-label="View selected files"
+          title="Click to view all selected files"
+        >
+          <div id="send-file-icon" class="file-icon" aria-hidden="true"></div>
+          <div class="text-box">
+            <p id="send-file-name" class="file-name">file</p>
+          </div>
+          <span id="send-extra-count" class="extra-pill hidden"></span>
+          <button id="cancel-send-btn" type="button" class="btn-secondary">Change</button>
+        </div>
+
+        <div class="qr-only-box">
+          <div
+            id="qrcode"
+            class="qr-wrapper"
+            role="button"
+            tabindex="0"
+            aria-label="Expand QR code"
+            title="Click to enlarge QR code"
+          ></div>
+        </div>
+
+        <div class="code-section">
+          <p class="label">Pairing Code</p>
+          <div class="code-row">
+            <span id="pairing-code" class="pairing-code">------</span>
+            <button id="copy-code-btn" type="button" class="btn-secondary">Copy</button>
+          </div>
+        </div>
+
+        <!-- Transfer Progress -->
+        <div id="send-progress-wrap" class="progress-wrap hidden">
+          <div class="progress-header">
+            <span id="send-progress-text">Sending...</span>
+            <span id="send-speed">0 MB/s</span>
+          </div>
+          <div class="progress-bar">
+            <div id="send-progress-fill" class="progress-fill"></div>
+          </div>
+          <p id="send-bytes" class="bytes-text">0 / 0 MB</p>
+        </div>
+      </div>
+    </main>
+
+    <!-- RECEIVE PANEL -->
+    <main id="receive-panel" class="panel">
+      <div class="card">
+        <label for="code-input" class="label">Enter 6-Digit Pairing Code</label>
+        <div class="input-row">
+          <input
+            type="text"
+            id="code-input"
+            maxlength="6"
+            placeholder="Enter"
+            autocomplete="off"
+          />
+          <button id="connect-btn" type="button" class="btn-primary">Connect</button>
+        </div>
+
+        <!-- Receive Progress -->
+        <div id="receive-progress-wrap" class="progress-wrap hidden">
+          <div class="file-info">
+            <div class="text-box">
+              <p id="recv-file-name" class="file-name">Waiting...</p>
+            </div>
+          </div>
+          <div class="progress-header">
+            <span id="recv-progress-text">Receiving...</span>
+            <span id="recv-speed">0 MB/s</span>
+          </div>
+          <div class="progress-bar">
+            <div id="recv-progress-fill" class="progress-fill"></div>
+          </div>
+          <p id="recv-bytes" class="bytes-text">0 / 0 MB</p>
+        </div>
+      </div>
+    </main>
+  </div>
+
+  <!-- Files Popup Modal -->
+  <div id="files-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="Selected files">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">Selected Files</h2>
+        <button id="files-modal-close" type="button" class="modal-close" aria-label="Close files popup">✕</button>
+      </div>
+      <div id="files-modal-list" class="files-list"></div>
+    </div>
+  </div>
+
+  <!-- QR Popup Modal -->
+  <div id="qr-modal" class="modal hidden" role="dialog" aria-modal="true" aria-label="QR Code">
+    <div class="modal-card qr-modal-card">
+      <button id="qr-modal-close" type="button" class="modal-close" aria-label="Close QR popup">✕</button>
+      <div id="qr-modal-code" class="qr-modal-code"></div>
+      <div id="qr-modal-pairing" class="qr-modal-pairing">------</div>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
