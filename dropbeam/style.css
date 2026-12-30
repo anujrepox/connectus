@@ -8,7 +8,6 @@
   --dashed-border: #2e2e36;
   --primary: #ffffff;
   --primary-text: #000000;
-  --accent-dot: #3b82f6;
   --text: #f5f5f7;
   --muted: #8e8e93;
   --success: #22c55e;
@@ -60,12 +59,11 @@ body {
   border-radius: var(--radius-pill);
 }
 
-.logo-dot {
-  width: 9px;
-  height: 9px;
-  background: var(--accent-dot);
-  border-radius: 50%;
-  box-shadow: 0 0 10px var(--accent-dot);
+.logo-mark {
+  width: 22px;
+  height: 22px;
+  color: var(--text);
+  flex-shrink: 0;
 }
 
 .toolbar h1 {
@@ -554,5 +552,74 @@ body {
 
   .btn-primary {
     width: 100%;
+  }
+}
+
+/* Desktop Landscape (no vertical scroll) */
+@media (min-width: 820px) {
+  body {
+    height: 100dvh;
+    overflow: hidden;
+    padding: 76px 32px 24px;
+  }
+
+  .app-container {
+    max-width: 860px;
+    max-height: calc(100dvh - 100px);
+    gap: 14px;
+  }
+
+  .tabs {
+    max-width: 420px;
+    width: 100%;
+    align-self: center;
+  }
+
+  .drop-zone {
+    padding: 56px 32px;
+  }
+
+  #send-ready:not(.hidden) {
+    display: grid;
+    grid-template-columns: 230px minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    grid-template-areas:
+      "qr file"
+      "qr code";
+    align-items: center;
+    gap: 14px 22px;
+    padding: 22px;
+    position: relative;
+  }
+
+  #send-ready:not(.hidden) .qr-only-box {
+    grid-area: qr;
+    padding: 0;
+  }
+
+  #send-ready:not(.hidden) .qr-wrapper {
+    padding: 12px;
+  }
+
+  #send-ready:not(.hidden) .qr-wrapper img,
+  #send-ready:not(.hidden) .qr-wrapper canvas {
+    width: 176px !important;
+    height: 176px !important;
+  }
+
+  #send-ready:not(.hidden) .file-info {
+    grid-area: file;
+    align-self: end;
+  }
+
+  #send-ready:not(.hidden) .code-section {
+    grid-area: code;
+    align-self: start;
+  }
+
+  #send-ready:not(.hidden) .progress-wrap:not(.hidden) {
+    grid-column: 1 / -1;
+    padding: 12px 14px;
+    gap: 8px;
   }
 }
