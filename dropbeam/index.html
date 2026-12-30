@@ -3,7 +3,8 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>DropBeam — Instant P2P File Transfer</title>
+  <title>QANFO — Instant P2P File Transfer</title>
+  <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23000'/%3E%3Cpath fill='%23fff' fill-rule='evenodd' d='M32 11a21 21 0 1 0 11.4 38.6l7.6 7.4h10.2L49.4 45.6A21 21 0 0 0 32 11Zm0 7.2a13.8 13.8 0 1 0 7.4 25.5L32.8 37h-9.2l16.7 16.3A13.8 13.8 0 0 0 32 18.2Z'/%3E%3C/svg%3E" />
   <link rel="stylesheet" href="style.css" />
   <!-- PeerJS for WebRTC P2P connections -->
   <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
@@ -14,7 +15,13 @@
   <!-- Top Toolbar -->
   <nav class="toolbar">
     <div class="logo-pill">
-      <span class="logo-dot"></span>
+      <svg class="logo-mark" viewBox="0 0 64 64" aria-hidden="true">
+        <path
+          fill="currentColor"
+          fill-rule="evenodd"
+          d="M32 11a21 21 0 1 0 11.4 38.6l7.6 7.4h10.2L49.4 45.6A21 21 0 0 0 32 11Zm0 7.2a13.8 13.8 0 1 0 7.4 25.5L32.8 37h-9.2l16.7 16.3A13.8 13.8 0 0 0 32 18.2Z"
+        />
+      </svg>
       <h1>QANFO</h1>
     </div>
   </nav>
@@ -22,8 +29,8 @@
   <div class="app-container">
     <!-- Navigation Tabs -->
     <div class="tabs">
-      <button class="tab-btn active" data-tab="send">Send File</button>
-      <button class="tab-btn" data-tab="receive">Receive File</button>
+      <button class="tab-btn active" type="button" data-tab="send">Send File</button>
+      <button class="tab-btn" type="button" data-tab="receive">Receive File</button>
     </div>
 
     <!-- SEND PANEL -->
