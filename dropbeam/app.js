@@ -1,7 +1,7 @@
 // ===== CONFIGURATION =====
 const CONFIG = {
   CHUNK_SIZE: 64 * 1024, // 64 KB per chunk (safe for WebRTC)
-  PEER_PREFIX: "qanfo-app-",
+  PEER_PREFIX: "dropbea-app-",
 };
 
 // ===== DOM ELEMENTS =====
@@ -146,8 +146,7 @@ function syncSendFileBox() {
 
   const first = selectedFiles[0];
   sendFileIcon.innerHTML = "";
-  const iconContent = buildFileIconElement(first).firstChild;
-  if (iconContent) sendFileIcon.appendChild(iconContent.cloneNode(true));
+  sendFileIcon.appendChild(buildFileIconElement(first).firstChild.cloneNode(true));
   sendFileName.textContent = getShortFileLabel(first.name);
   sendFileName.title = selectedFiles.map((f) => getFileNameWithoutExtension(f.name)).join(", ");
 
